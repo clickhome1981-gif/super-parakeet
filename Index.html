@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aqua N Appliances - Service & AMC Manager</title>
+  <style>
+    :root {
+      --primary: #0b63ce;
+      --primary-dark: #084a9c;
+      --accent: #25d366;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #16a34a;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    header p { margin: 2px 0 0; font-size: 12px; opacity: 0.9; }
+    .container { padding: 12px; max-width: 720px; margin: 0 auto; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-card {
+      background: var(--card); border-radius: 10px; padding: 10px 8px; text-align: center;
+      border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .stat-card b { display: block; font-size: 18px; color: var(--primary); }
+    .stat-card span { font-size: 11px; color: var(--muted); }
+    .stat-card.due b { color: var(--danger); }
+    .search-bar {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 14px; margin-bottom: 12px; background: #fff;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .cust-name { font-size: 16px; font-weight: 700; margin: 0; }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.ro { background: #dbeafe; color: #1d4ed8; }
+    .badge.chimney { background: #fef3c7; color: #b45309; }
+    .badge.stove { background: #fee2e2; color: #b91c1c; }
+    .badge.due { background: #fee2e2; color: #dc2626; }
+    .badge.soon { background: #fef3c7; color: #d97706; }
+    .badge.ok { background: #dcfce7; color: #15803d; }
+    .meta { font-size: 13px; color: var(--muted); margin: 4px 0; line-height: 1.4; }
+    .meta strong { color: var(--text); }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    button, .btn {
+      border: none; border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-wa { background: var(--accent); color: #fff; }
+    .btn-light { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-block { width: 100%; justify-content: center; padding: 11px; font-size: 14px; }
+    form label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px; color: #334155; }
+    form input, form select, form textarea {
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; background: #fff;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr);
+      z-index: 30; box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .tab-bar button {
+      background: transparent; color: var(--muted); flex-direction: column;
+      padding: 8px 4px; font-size: 11px; border-radius: 0; gap: 2px;
+    }
+    .tab-bar button.active { color: var(--primary); background: #eff6ff; }
+    .tab-icon { font-size: 18px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .service-item {
+      background: #f8fafc; border-left: 3px solid var(--primary); padding: 8px 10px;
+      border-radius: 6px; margin-top: 6px; font-size: 12px;
+    }
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      z-index: 50; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; padding: 16px; width: 100%;
+      max-width: 460px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 16px; }
+    .empty { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Aqua N Appliances</h1>
+  <p>BLUEBLAZE • Sales, Service & AMC Tracker</p>
+</header>
+
+<div class="container">
+  <!-- HOME / CUSTOMERS VIEW -->
+  <section id="view-home" class="view active">
+    <div class="stats">
+      <div class="stat-card"><b id="stat-total">0</b><span>Customers</span></div>
+      <div class="stat-card due"><b id="stat-due">0</b><span>Service Due</span></div>
+      <div class="stat-card"><b id="stat-amc">0</b><span>Active AMC</span></div>
+    </div>
+    <input type="text" id="searchInput" class="search-bar" placeholder="Search naam, phone, area ya product..." oninput="renderCustomers()" />
+    <div id="customerList"></div>
+  </section>
+
+  <!-- DUE / AMC VIEW -->
+  <section id="view-due" class="view">
+    <h3 style="margin:4px 0 10px; font-size:15px;">Due Services & AMC Renewals (Agle 15 Din)</h3>
+    <div id="dueList"></div>
+  </section>
+
+  <!-- ADD SALE / CUSTOMER VIEW -->
+  <section id="view-add" class="view">
+    <div class="card">
+      <h3 style="margin:0 0 8px;">Naya Customer / Sale Add Karein</h3>
+      <form id="saleForm" onsubmit="saveSale(event)">
+        <label>Customer Ka Naam *</label>
+        <input type="text" id="cName" required placeholder="e.g., Ramesh Sharma" />
+
+        <div class="row">
+          <div>
+            <label>Mobile (WhatsApp) *</label>
+            <input type="tel" id="cPhone" required placeholder="10 digit number" pattern="[0-9]{10}" />
+          </div>
+          <div>
+            <label>Area / Sector</label>
+            <input type="text" id="cArea" placeholder="e.g., Budh Vihar" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Product *</label>
+            <select id="cProduct">
+              <option value="RO">RO Water Purifier</option>
+              <option value="Chimney">Electric Chimney</option>
+              <option value="Gas Stove">Auto-Ignition Gas Stove</option>
+            </select>
+          </div>
+          <div>
+            <label>Model / Brand</label>
+            <input type="text" id="cModel" placeholder="e.g., BLUEBLAZE Pro" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Install / Sale Date *</label>
+            <input type="date" id="cInstallDate" required />
+          </div>
+          <div>
+            <label>Amount Liya (₹)</label>
+            <input type="number" id="cAmount" placeholder="e.g., 8500" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>AMC Li Hai?</label>
+            <select id="cAmcStatus">
+              <option value="No">Nahi (No AMC)</option>
+              <option value="Yes">Haan (Active AMC)</option>
+            </select>
+          </div>
+          <div>
+            <label>AMC Amount (₹)</label>
+            <input type="number" id="cAmcAmount" placeholder="e.g., 2500" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Agli Service Due Date *</label>
+            <input type="date" id="cNextDue" required />
+          </div>
+          <div>
+            <label>AMC End Date (Optional)</label>
+            <input type="date" id="cAmcEnd" />
+          </div>
+        </div>
+
+        <label>Notes / Address</label>
+        <textarea id="cNotes" rows="2" placeholder="Ghar ka address, filter type, ya special note..."></textarea>
+
+        <div style="margin-top:14px;">
+          <button type="submit" class="btn btn-primary btn-block">Save Customer & Sale</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- BACKUP / SETTINGS VIEW -->
+  <section id="view-backup" class="view">
+    <div class="card">
+      <h3 style="margin:0 0 6px;">Data Backup & Restore</h3>
+      <p class="meta">Aapka data is phone ke browser mein safe hai. Phone badalne se pehle backup download kar lein.</p>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary btn-block" onclick="exportCSV()">Excel / CSV Download Karein</button>
+        <button class="btn btn-light btn-block" onclick="exportJSON()">Full Backup File (JSON) Download</button>
+        <label class="btn btn-light btn-block" style="margin:0; text-align:center;">
+          JSON Backup Restore Karein
+          <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+        </label>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 6px;">Business Details (WhatsApp Message Ke Liye)</h3>
+      <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Business Name</label>
+      <input type="text" id="bizName" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;" />
+      <label style="display:block;font-size:12px;font-weight:600;margin:8px 0 4px;">Aapka Call/WhatsApp Number</label>
+      <input type="tel" id="bizPhone" placeholder="e.g., 98XXXXXXXX" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;" />
+      <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="saveSettings()">Save Details</button>
+    </div>
+  </section>
+</div>
+
+<!-- ADD SERVICE MODAL -->
+<div class="modal-bg" id="serviceModal">
+  <div class="modal">
+    <h3>Service / Repair Record Jodein</h3>
+    <p class="meta" id="modalCustInfo"></p>
+    <form onsubmit="saveService(event)">
+      <input type="hidden" id="sCustId" />
+      <div class="row">
+        <div>
+          <label>Service Date *</label>
+          <input type="date" id="sDate" required />
+        </div>
+        <div>
+          <label>Paise Liye (₹) *</label>
+          <input type="number" id="sAmount" required placeholder="e.g., 650" />
+        </div>
+      </div>
+      <label>Kya Kaam Hua Tha? *</label>
+      <input type="text" id="sWork" required placeholder="e.g., Pre-filter change, TDS check, Chimney deep clean" />
+      <label>Agli Service Due Date *</label>
+      <input type="date" id="sNextDue" required />
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Save Service</button>
+        <button type="button" class="btn btn-light" onclick="closeModal('serviceModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- BOTTOM TAB BAR -->
+<nav class="tab-bar">
+  <button class="active" onclick="switchTab('home', this)"><span class="tab-icon">📋</span>Customers</button>
+  <button onclick="switchTab('due', this)"><span class="tab-icon">⏰</span>Due / AMC</button>
+  <button onclick="switchTab('add', this)"><span class="tab-icon">➕</span>New Sale</button>
+  <button onclick="switchTab('backup', this)"><span class="tab-icon">💾</span>Backup</button>
+</nav>
+
+<script>
+  const STORAGE_KEY = 'aqua_n_appliances_data_v1';
+  const SETTINGS_KEY = 'aqua_n_appliances_settings_v1';
+
+  let customers = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{"bizName":"Aqua N Appliances (BLUEBLAZE)","bizPhone":""}');
+
+  function todayStr() { return new Date().toISOString().split('T')[0]; }
+  function addDaysStr(days) {
+    const d = new Date(); d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+  }
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
+    renderCustomers();
+    renderDueList();
+    updateStats();
+  }
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + tab).classList.add('active');
+    document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (tab === 'due') renderDueList();
+    if (tab === 'backup') {
+      document.getElementById('bizName').value = settings.bizName;
+      document.getElementById('bizPhone').value = settings.bizPhone;
+    }
+  }
+  function saveSettings() {
+    settings.bizName = document.getElementById('bizName').value.trim() || 'Aqua N Appliances (BLUEBLAZE)';
+    settings.bizPhone = document.getElementById('bizPhone').value.trim();
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    alert('Business details save ho gayi!');
+  }
+  function saveSale(e) {
+    e.preventDefault();
+    const cust = {
+      id: Date.now().toString(),
+      name: document.getElementById('cName').value.trim(),
+      phone: document.getElementById('cPhone').value.trim(),
+      area: document.getElementById('cArea').value.trim(),
+      product: document.getElementById('cProduct').value,
+      model: document.getElementById('cModel').value.trim(),
+      installDate: document.getElementById('cInstallDate').value,
+      amount: document.getElementById('cAmount').value || 0,
+      amcStatus: document.getElementById('cAmcStatus').value,
+      amcAmount: document.getElementById('cAmcAmount').value || 0,
+      amcEnd: document.getElementById('cAmcEnd').value,
+      nextDue: document.getElementById('cNextDue').value,
+      notes: document.getElementById('cNotes').value.trim(),
+      services: []
+    };
+    customers.unshift(cust);
+    saveData();
+    e.target.reset();
+    document.getElementById('cInstallDate').value = todayStr();
+    document.getElementById('cNextDue').value = addDaysStr(90);
+    alert('Customer aur sale save ho gaya!');
+    switchTab('home', document.querySelectorAll('.tab-bar button')[0]);
+  }
+  function openServiceModal(id) {
+    const c = customers.find(x => x.id === id);
+    if (!c) return;
+    document.getElementById('sCustId').value = id;
+    document.getElementById('modalCustInfo').textContent = c.name + ' (' + c.product + (c.model ? ' - ' + c.model : '') + ')';
+    document.getElementById('sDate').value = todayStr();
+    document.getElementById('sNextDue').value = addDaysStr(90);
+    document.getElementById('sAmount').value = '';
+    document.getElementById('sWork').value = '';
+    document.getElementById('serviceModal').classList.add('open');
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function saveService(e) {
+    e.preventDefault();
+    const id = document.getElementById('sCustId').value;
+    const c = customers.find(x => x.id === id);
+    if (!c) return;
+    const svc = {
+      date: document.getElementById('sDate').value,
+      work: document.getElementById('sWork').value.trim(),
+      amount: document.getElementById('sAmount').value || 0
+    };
+    c.services.unshift(svc);
+    c.nextDue = document.getElementById('sNextDue').value;
+    saveData();
+    closeModal('serviceModal');
+  }
+  function deleteCustomer(id) {
+    if (!confirm('Kya aap is customer ko delete karna chahte hain?')) return;
+    customers = customers.filter(x => x.id !== id);
+    saveData();
+  }
+  function daysDiff(dateStr) {
+    if (!dateStr) return 9999;
+    const today = new Date(todayStr());
+    const target = new Date(dateStr);
+    return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+  }
+  function waLink(c) {
+    const dueTxt = c.nextDue ? c.nextDue : 'jaldi';
+    const msg = `Namaste ${c.name} ji,\n\n${settings.bizName} ki taraf se reminder: aapke ${c.product}${c.model ? ' (' + c.model + ')' : ''} ki agli service ${dueTxt} ko due hai.\n${c.amcStatus === 'Yes' ? 'Aapki AMC active hai.' : 'Time par service se machine ki life aur quality bani rehti hai.'}\n\nApna slot book karne ke liye reply karein ya call karein${settings.bizPhone ? ': ' + settings.bizPhone : ''}.\nDhanyawad!`;
+    return `https://wa.me/91${c.phone}?text=${encodeURIComponent(msg)}`;
+  }
+  function updateStats() {
+    document.getElementById('stat-total').textContent = customers.length;
+    document.getElementById('stat-due').textContent = customers.filter(c => daysDiff(c.nextDue) <= 15).length;
+    document.getElementById('stat-amc').textContent = customers.filter(c => c.amcStatus === 'Yes').length;
+  }
+  function productClass(p) {
+    if (p === 'RO') return 'ro';
+    if (p === 'Chimney') return 'chimney';
+    return 'stove';
+  }
+  function customerCardHTML(c) {
+    const diff = daysDiff(c.nextDue);
+    const statusBadge = diff < 0
+      ? `<span class="badge due">Overdue (${Math.abs(diff)}d)</span>`
+      : diff <= 15
+      ? `<span class="badge soon">Due in ${diff}d</span>`
+      : `<span class="badge ok">OK</span>`;
+    const lastSvc = c.services && c.services.length
+      ? `<div class="service-item"><strong>Last Service (${c.services[0].date}):</strong> ${c.services[0].work} • ₹${c.services[0].amount}</div>`
+      : `<div class="meta"><em>Abhi koi service record nahi hai.</em></div>`;
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <p class="cust-name">${c.name}</p>
+            <div class="meta">📞 ${c.phone} ${c.area ? '• ' + c.area : ''}</div>
+          </div>
+          <div style="text-align:right; display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+            <span class="badge ${productClass(c.product)}">${c.product}</span>
+            ${statusBadge}
+          </div>
+        </div>
+        <div class="meta">
+          <strong>Install:</strong> ${c.installDate || '-'} (₹${c.amount || 0}) •
+          <strong>Model:</strong> ${c.model || '-'}<br/>
+          <strong>AMC:</strong> ${c.amcStatus === 'Yes' ? 'Active (₹' + c.amcAmount + (c.amcEnd ? ', End: ' + c.amcEnd : '') + ')' : 'No'} •
+          <strong>Next Due:</strong> ${c.nextDue || '-'}
+        </div>
+        ${lastSvc}
+        <div class="actions">
+          <button class="btn btn-primary" onclick="openServiceModal('${c.id}')">+ Add Service</button>
+          <a class="btn btn-wa" href="${waLink(c)}" target="_blank">WhatsApp Reminder</a>
+          <a class="btn btn-light" href="tel:${c.phone}">Call</a>
+          <button class="btn btn-danger" onclick="deleteCustomer('${c.id}')">Delete</button>
+        </div>
+      </div>`;
+  }
+  function renderCustomers() {
+    const q = (document.getElementById('searchInput').value || '').toLowerCase();
+    const list = customers.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      c.phone.includes(q) ||
+      (c.area || '').toLowerCase().includes(q) ||
+      c.product.toLowerCase().includes(q) ||
+      (c.model || '').toLowerCase().includes(q)
+    );
+    document.getElementById('customerList').innerHTML = list.length
+      ? list.map(customerCardHTML).join('')
+      : `<div class="empty">Koi customer nahi mila. Neeche "New Sale" tab se apna pehla customer add karein.</div>`;
+  }
+  function renderDueList() {
+    const due = customers
+      .filter(c => daysDiff(c.nextDue) <= 15)
+      .sort((a, b) => daysDiff(a.nextDue) - daysDiff(b.nextDue));
+    document.getElementById('dueList').innerHTML = due.length
+      ? due.map(customerCardHTML).join('')
+      : `<div class="empty">Badhai ho! Agle 15 din mein koi service due nahi hai.</div>`;
+  }
+  function exportJSON(
